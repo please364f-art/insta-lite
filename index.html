@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8">
+  <title>Insta-Lite — محاكي إنستغرام المتقدّم</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    :root{
+      --accent:#3897f0; --bg:#fafafa; --card:#fff; --muted:#8e8e8e; --border:#e6e6e6;
+    }
+    html,body{height:100%;margin:0;font-family:Inter, "Segoe UI", Tahoma, Arial;direction:rtl;background:var(--bg);color:#111}
+    .container{display:grid;grid-template-columns:260px 1fr 320px;gap:18px;max-width:1200px;margin:18px auto;align-items:start}
+    .sidebar{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;height:calc(100vh - 36px);position:sticky;top:18px}
+    .brand{font-family: 'cursive';font-size:22px;margin-bottom:12px}
+    .nav-item{display:flex;justify-content:space-between;align-items:center;padding:10px 6px;border-radius:8px;cursor:pointer;color:#222}
+    .nav-item:hover{background:#f2f7fb}
+    .nav-item.active{background:#eef8ff;color:var(--accent);font-weight:600}
+    .small{font-size:13px;color:var(--muted)}
+    hr{border:none;border-top:1px solid var(--border);margin:12px 0}
+
+    /* center */
+    .main{min-height:80vh}
+    .top-actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:12px}
+    .search{padding:8px;border-radius:8px;border:1px solid var(--border);width:100%}
+    .stories{display:flex;gap:12px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:auto;margin-bottom:16px}
+    .story{width:76px;height:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;cursor:pointer}
+    .ring{width:64px;height:64px;border-radius:50%;padding:3px;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);display:flex;align-items:center;justify-content:center}
+    .story img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #fff;display:block}
+    .story span{font-size:12px;color:var(--muted);max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+    .post{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:18px;overflow:hidden}
+    .post .post-header{display:flex;gap:10px;align-items:center;padding:12px}
+    .avatar{width:44px;height:44px;border-radius:50%;object-fit:cover}
+    .post-media img,.post-media video{width:100%;height:auto;display:block}
+    .actions{display:flex;align-items:center;gap:10px;padding:10px 12px}
+    .btn {background:none;border:none;cursor:pointer;font-size:18px;padding:6px;border-radius:6px}
+    .btn.like.active{color:#e74c3c}
+    .likes{padding:0 12px 10px 12px;font-weight:600}
+    .caption{padding:0 12px 12px;color:#222}
+    .meta{padding:0 12px 12px;color:var(--muted);font-size:13px}
+
+    /* right */
+    .rightcol{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;height:calc(100vh - 36px);position:sticky;top:18px;overflow:auto}
+    .profile-mini{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+    .profile-mini img{width:56px;height:56px;border-radius:50%;object-fit:cover}
+    .follow-btn{background:var(--accent);color:#fff;border:none;padding:6px 10px;border-radius:8px;cursor:pointer}
+    .notes-box{background:linear-gradient(180deg,#fff 0%,#fff 100%);border-radius:8px;padding:10px;margin-top:10px;border:1px solid var(--border)}
+    .note-item{padding:8px 10px;border-radius:8px;background:#fbfbfb;margin-bottom:8px;font-weight:600}
+
+    /* profile header & grid */
+    .profile-header{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;gap:16px;align-items:center;margin-bottom:12px}
+    .profile-avatar{width:96px;height:96px;border-radius:50%;object-fit:cover}
+    .profile-stats{display:flex;gap:18px;align-items:center}
+    .stat{font-weight:700}
+    .bio{color:var(--muted);margin-top:6px}
+    .profile-actions{display:flex;gap:8px;margin-top:10px}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
+    .grid img{width:100%;height:140px;object-fit:cover;border-radius:6px}
+
+    /* modals */
+    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);align-items:center;justify-content:center;z-index:100}
+    .modal .card{width:420px;max-width:95%;background:var(--card);padding:12px;border-radius:10px}
+
+    /* responsive */
+    @media (max-width:980px){.container{grid-template-columns:1fr;max-width:920px;padding:12px}.sidebar,.rightcol{position:static;height:auto}}
+
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN BAR -->
+  <div style="max-width:1200px;margin:10px auto;padding:6px 12px">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div style="font-family:cursive;font-size:20px">Instagram</div>
+        <div class="small muted">— Insta-Lite المتقدّم</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="login-username" placeholder="اسم المستخدم" style="padding:8px;border-radius:8px;border:1px solid #ddd">
+        <button onclick="login()" style="padding:8px 12px;border-radius:8px;background:var(--accent);color:#fff;border:none;cursor:pointer">دخول</button>
+        <button onclick="logout()" id="logoutBtn" style="padding:8px 12px;border-radius:8px;background:#eee;border:none;cursor:pointer;display:none">خروج</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP LAYOUT -->
+  <div class="container" id="app" aria-hidden="true">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" role="navigation" aria-label="الشريط الجانبي">
+      <div class="brand">Insta-Lite</div>
+      <div id="menu">
+        <div class="nav-item active" data-view="feed" onclick="switchView('feed', this)"><div>🏠 الرئيسية</div><div class="small">Feed</div></div>
+        <div class="nav-item" data-view="profile" onclick="switchView('profile', this)"><div>👤 البروفايل</div><div class="small">Profile</div></div>
+        <div class="nav-item" data-view="reels" onclick="openReels()"><div>🎬 Reels</div><div class="small">Short Videos</div></div>
+        <div class="nav-item" data-view="messages" onclick="switchView('messages', this)"><div>✉️ رسائل</div><div class="small">DMs</div></div>
+        <div class="nav-item" data-view="shop" onclick="switchView('shop', this)"><div>🛍️ متجر</div><div class="small">Shopping</div></div>
+      </div>
+      <hr>
+      <div class="small muted">حسابك</div>
+      <div style="margin-top:8px" id="sidebar-profile">
+        <div class="profile-mini">
+          <img src="https://i.pravatar.cc/80?img=12" alt="avatar">
+          <div class="info" style="text-align:right">
+            <div id="sidebar-username" style="font-weight:700">ضيف</div>
+            <div class="small muted">تعديل الملف</div>
+          </div>
+        </div>
+      </div>
+      <hr>
+      <div class="small muted">الملفات المميزة</div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <div style="width:60px;height:60px;border-radius:10px;background:#f5f5f5;display:flex;align-items:center;justify-content:center" title="Stories">⭐</div>
+        <div style="width:60px;height:60px;border-radius:10px;background:#f5f5f5;display:flex;align-items:center;justify-content:center" title="Reels">🎬</div>
+      </div>
+    </aside>
+
+    <!-- CENTER -->
+    <main class="main" id="center-col" role="main">
+
+      <div class="top-actions">
+        <input class="search" placeholder="ابحث عن أشخاص، هاشتاق أو محتوى" aria-label="بحث">
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn" title="ملاحظة" onclick="openCreateNote()">📝 ملاحظة</button>
+          <button class="btn" title="اضافة ستوري" onclick="openAddStory()">📸 إضافة ستوري</button>
+          <button class="btn" title="إنشاء منشور" onclick="openCreatePost()">➕ منشور جديد</button>
+        </div>
+      </div>
+
+      <!-- STORIES -->
+      <div class="stories" id="storiesRow" aria-label="القصص"></div>
+
+      <!-- VIEWS -->
+      <div id="views">
+        <!-- FEED -->
+        <section id="view-feed"></section>
+
+        <!-- PROFILE -->
+        <section id="view-profile" style="display:none">
+          <div class="profile-header">
+            <img id="profileAvatar" class="profile-avatar" src="https://i.pravatar.cc/100?img=12" alt="avatar">
+            <div style="flex:1;text-align:right">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="font-size:20px;font-weight:800" id="profileName">ضيف</div>
+                <div id="verifiedBadge" style="display:none;color:#1da1f2">✔️</div>
+              </div>
+              <div class="profile-stats" style="margin-top:10px">
+                <div><div class="stat" id="stat-posts">0</div><div class="small">منشورات</div></div>
+                <div><div class="stat" id="stat-followers">0</div><div class="small">متابع</div></div>
+                <div><div class="stat" id="stat-following">0</div><div class="small">يتابع</div></div>
+              </div>
+              <div class="bio" id="profileBio">بايو حساب تجريبي.</div>
+              <div class="profile-actions">
+                <button class="follow-btn" id="editProfileBtn" onclick="openEditProfile()">تعديل الملف</button>
+                <button style="padding:8px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer" id="toggleProBtn" onclick="togglePro()">تحويل إلى احترافي</button>
+                <button style="padding:8px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer" onclick="simulateStoryExpiry()">محاكاة انتهاء القصص</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 style="margin:8px 0">شبكة المنشورات</h3>
+            <div class="grid" id="profileGrid"></div>
+          </div>
+        </section>
+
+        <!-- SEARCH -->
+        <section id="view-search" style="display:none">
+          <div class="post" style="padding:16px">
+            <div class="center"><strong>استكشاف</strong></div>
+            <div style="margin-top:12px" class="muted">عرض صور وفيديوهات رائجة لتجربة الخوارزمية.</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:12px">
+              <img src="https://picsum.photos/300/200?random=21" style="width:100%;border-radius:8px">
+              <img src="https://picsum.photos/300/200?random=22" style="width:100%;border-radius:8px">
+              <img src="https://picsum.photos/300/200?random=23" style="width:100%;border-radius:8px">
+            </div>
+          </div>
+        </section>
+
+        <!-- MESSAGES -->
+        <section id="view-messages" style="display:none">
+          <div class="post" style="padding:16px">
+            <div><strong>الرسائل</strong></div>
+            <div class="muted" style="margin-top:8px">قائمة المحادثات (تجريبية)</div>
+          </div>
+        </section>
+
+        <!-- SHOP -->
+        <section id="view-shop" style="display:none">
+          <div class="post" style="padding:12px">
+            <div class="center"><strong>متجر تجريبي</strong></div>
+            <div style="margin-top:10px" class="muted">عرض منتجات (تجريبي)</div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- RIGHT -->
+    <aside class="rightcol" role="complementary">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700">حسابك</div>
+        <div class="small muted">اقتراحات</div>
+      </div>
+
+      <div class="profile-mini" style="margin-top:12px">
+        <img src="https://i.pravatar.cc/80?img=12" id="right-avatar">
+        <div class="info" style="text-align:right">
+          <div id="right-username">ضيف</div>
+          <div class="small muted" id="right-bio">بروفايل تجريبي</div>
+        </div>
+        <button class="follow-btn" style="height:36px" onclick="switchView('profile')">عرض</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="small muted">اقترحات لك</div>
+        <div class="suggest-list" id="suggestList"></div>
+      </div>
+
+      <hr>
+      <div class="small muted">الملاحظات (Notes)</div>
+      <div class="notes-box" id="notesBox"></div>
+    </aside>
+
+  </div>
+
+  <!-- REELS OVERLAY -->
+  <div id="reelsOverlay" class="modal" role="dialog" aria-hidden="true" onclick="closeReels(event)">
+    <div class="card" role="document" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong>Reels — تجريبي</strong>
+        <button class="btn" style="font-size:20px" onclick="closeReels()">✖</button>
+      </div>
+      <video id="reelVideo" controls loop style="width:100%;border-radius:8px">
+        <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+
+  <!-- STORY OVERLAY -->
+  <div id="storyOverlay" class="modal" role="dialog" aria-hidden="true" onclick="closeStory(event)">
+    <div class="card" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong id="storyOwner">Story</strong>
+        <button class="btn" onclick="closeStory()">✖</button>
+      </div>
+      <img id="storyImg" src="" alt="story" style="width:100%;border-radius:8px">
+      <div id="storyCaption" style="margin-top:10px;color:var(--muted)"></div>
+    </div>
+  </div>
+
+  <!-- CREATE POST MODAL -->
+  <div id="createPostModal" class="modal" onclick="closeCreatePost(event)">
+    <div class="card" role="document" onclick="event.stopPropagation()">
+      <h3>إنشاء منشور جديد</h3>
+      <div style="margin-top:8px">
+        <input id="newPostImage" placeholder="رابط صورة (URL)" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px">
+      </div>
+      <div style="margin-top:8px">
+        <textarea id="newPostCaption" placeholder="التسمية التوضيحية" style="width:100%;height:80px;padding:8px;border:1px solid var(--border);border-radius:6px"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button class="btn" onclick="closeCreatePost()">إلغاء</button>
+        <button class="follow-btn" onclick="createPost()">نشر</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD STORY MODAL -->
+  <div id="addStoryModal" class="modal" onclick="closeAddStory(event)">
+    <div class="card" onclick="event.stopPropagation()">
+      <h3>إضافة ستوري</h3>
+      <input id="newStoryImage" placeholder="رابط صورة الستوري" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px">
+      <input id="newStoryCaption" placeholder="تعليق قصير" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;margin-top:8px">
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button class="btn" onclick="closeAddStory()">إلغاء</button>
+        <button class="follow-btn" onclick="addStory()">إضافة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT PROFILE MODAL -->
+  <div id="editProfileModal" class="modal" onclick="closeEditProfile(event)">
+    <div class="card" onclick="event.stopPropagation()">
+      <h3>تعديل الملف</h3>
+      <input id="editName" placeholder="الاسم" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px">
+      <input id="editAvatar" placeholder="رابط الصورة" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;margin-top:8px">
+      <textarea id="editBio" placeholder="البايو" style="width:100%;height:60px;padding:8px;border:1px solid var(--border);border-radius:6px;margin-top:8px"></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button class="btn" onclick="closeEditProfile()">إلغاء</button>
+        <button class="follow-btn" onclick="saveProfile()">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------- demo data ----------
+  let demoStories = [
+    {id:1, name:'ahmed', img:'https://i.pravatar.cc/150?img=1', caption:'لقطة من رحلتي', createdAt: Date.now() - (1000*60*60)}, // 1h ago
+    {id:2, name:'soso', img:'https://i.pravatar.cc/150?img=2', caption:'قهوة الصباح ☕', createdAt: Date.now() - (1000*60*60*25)} // >24h (will be cleaned)
+  ];
+
+  let demoPosts = [
+    {id:1, user:'Ahmed', avatar:'https://i.pravatar.cc/100?img=5', media:'https://picsum.photos/900/500?random=11', caption:'رحلة إلى الجبال — تجربة لا تُنسى.', likes:124, comments:[], time:'قبل 2 ساعة'},
+    {id:2, user:'Sara', avatar:'https://i.pravatar.cc/100?img=6', media:'https://picsum.photos/900/500?random=12', caption:'وصفة كعكة شهية 🍰', likes:87, comments:[], time:'بالأمس'},
+    {id:3, user:'ReelUser', avatar:'https://i.pravatar.cc/100?img=8', media:'https://picsum.photos/900/500?random=13', caption:'تحدي سريع!', likes:45, comments:[], time:'قبل 3 أيام'}
+  ];
+
+  let demoSuggestions = [
+    {name:'Mohamed', avatar:'https://i.pravatar.cc/100?img=15'},
+    {name:'Yasmine', avatar:'https://i.pravatar.cc/100?img=16'},
+    {name:'Omar', avatar:'https://i.pravatar.cc/100?img=17'}
+  ];
+
+  // ---------- render helpers ----------
+  const storiesRow = document.getElementById('storiesRow');
+  const feedView = document.getElementById('view-feed');
+  const suggestList = document.getElementById('suggestList');
+  const profileGrid = document.getElementById('profileGrid');
+  const notesBox = document.getElementById('notesBox');
+
+  function cleanExpiredStories(){
+    const now = Date.now();
+    // 24 hours = 24*60*60*1000
+    demoStories = demoStories.filter(s => (now - s.createdAt) < 24*60*60*1000);
+  }
+
+  function renderStories(){
+    cleanExpiredStories();
+    storiesRow.innerHTML = '';
+    // show "your story" first
+    if(currentUser){
+      const your = document.createElement('div'); your.className='story';
+      your.innerHTML = `<div class="ring"><img src="https://i.pravatar.cc/150?u=${encodeURIComponent(currentUser)}"></div><span>أنت</span>`;
+      your.onclick = ()=> alert('عرض ستورياتك (تجريبي)');
+      storiesRow.appendChild(your);
+    }
+    demoStories.forEach(s=>{
+      const div = document.createElement('div'); div.className='story';
+      div.innerHTML = `<div class="ring"><img src="${s.img}" alt="${s.name}"></div><span>${s.name}</span>`;
+      div.onclick = ()=> openStory(s);
+      storiesRow.appendChild(div);
+    });
+  }
+
+  function renderFeed(){
+    feedView.innerHTML = '';
+    demoPosts.forEach(p=>{
+      const post = document.createElement('article'); post.className='post'; post.id = 'post-'+p.id;
+      post.innerHTML = `
+        <div class="post-header">
+          <img src="${p.avatar}" class="avatar" alt="${p.user}">
+          <div style="flex:1;text-align:right">
+            <div class="username">${p.user}</div>
+            <div class="small muted">${p.time}</div>
+          </div>
+          <div><button class="btn" onclick="alert('قائمة خيارات')">⋯</button></div>
+        </div>
+        <div class="post-media">${ p.media.endsWith('.mp4') ? `<video src="${p.media}" controls></video>` : `<img src="${p.media}" alt="media">` }</div>
+        <div class="actions">
+          <div style="display:flex;align-items:center;gap:6px">
+            <button class="btn like" onclick="toggleLike(${p.id}, this)" aria-pressed="false">♡</button>
+            <button class="btn" onclick="focusComment(${p.id})">💬</button>
+            <button class="btn" onclick="alert('مشاركة (تجريبي)')">📤</button>
+          </div>
+          <div style="margin-left:auto" class="muted">🛍️ <button class="btn" onclick="alert('عرض المنتج (تجريبي)')">اشتري</button></div>
+        </div>
+        <div class="likes" id="likes-${p.id}">${p.likes} إعجاب</div>
+        <div class="caption"><strong>${p.user}</strong> ${p.caption}</div>
+        <div class="meta"><span id="comments-${p.id}">${p.comments.length} تعليق</span></div>
+      `;
+      feedView.appendChild(post);
+    });
+  }
+
+  function renderSuggestions(){
+    suggestList.innerHTML = '';
+    demoSuggestions.forEach(s=>{
+      const el = document.createElement('div'); el.className='suggest-item';
+      el.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><img src="${s.avatar}"><div style="text-align:right"><div style="font-weight:700">${s.name}</div><div class="small muted">اقتراح</div></div></div><button class="btn" onclick="follow('${s.name}', this)">متابعة</button>`;
+      suggestList.appendChild(el);
+    });
+  }
+
+  function renderProfileGrid(){
+    profileGrid.innerHTML = '';
+    demoPosts.forEach(p=>{
+      const img = document.createElement('img');
+      img.src = p.media;
+      img.alt = p.caption;
+      profileGrid.appendChild(img);
+    });
+    document.getElementById('stat-posts').innerText = demoPosts.length;
+  }
+
+  function renderNotes(){
+    notesBox.innerHTML = '';
+    const notes = ['يوم جميل ☀️','حب العمل الجيد ✨'];
+    notes.forEach(n=>{
+      const d = document.createElement('div'); d.className='note-item'; d.innerText = n;
+      notesBox.appendChild(d);
+    });
+  }
+
+  // ---------- interactions ----------
+  let currentUser = null;
+  let isPro = false;
+
+  function login(){
+    const uname = document.getElementById('login-username').value.trim();
+    if(!uname){ alert('اكتب اسم المستخدم!'); return; }
+    currentUser = uname;
+    document.getElementById('sidebar-username').innerText = currentUser;
+    document.getElementById('right-username').innerText = currentUser;
+    document.getElementById('right-avatar').src = `https://i.pravatar.cc/80?u=${encodeURIComponent(currentUser)}`;
+    document.getElementById('sidebar-profile').querySelector('img').src = `https://i.pravatar.cc/80?u=${encodeURIComponent(currentUser)}`;
+    document.getElementById('profileName').innerText = currentUser;
+    document.getElementById('profileAvatar').src = `https://i.pravatar.cc/100?u=${encodeURIComponent(currentUser)}`;
+    document.getElementById('app').style.display = 'grid';
+    document.getElementById('app').setAttribute('aria-hidden','false');
+    document.getElementById('logoutBtn').style.display='inline-block';
+    document.getElementById('login-username').value = '';
+    updateProfileUI();
+    renderAll();
+    console.log('دخل المستخدم:', currentUser);
+  }
+
+  function logout(){
+    currentUser = null; isPro = false;
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('app').setAttribute('aria-hidden','true');
+    document.getElementById('logoutBtn').style.display='none';
+    document.getElementById('sidebar-username').innerText = 'ضيف';
+    document.getElementById('right-username').innerText = 'ضيف';
+    document.getElementById('profileName').innerText = 'ضيف';
+    document.getElementById('profileAvatar').src = 'https://i.pravatar.cc/100?img=12';
+    document.getElementById('profileBio').innerText = 'بايو حساب تجريبي.';
+    alert('تم الخروج');
+  }
+
+  function updateProfileUI(){
+    document.getElementById('right-bio').innerText = document.getElementById('profileBio').innerText || 'بروفايل تجريبي';
+    document.getElementById('sidebar-profile').querySelector('.info div')?.setAttribute && document.getElementById('sidebar-username').innerText;
+  }
+
+  function switchView(view, el){
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    if(el) el.classList.add('active');
+    document.getElementById('view-feed').style.display = (view==='feed') ? '' : 'none';
+    document.getElementById('view-profile').style.display = (view==='profile') ? '' : 'none';
+    document.getElementById('view-search').style.display = (view==='search') ? '' : 'none';
+    document.getElementById('view-messages').style.display = (view==='messages') ? '' : 'none';
+    document.getElementById('view-shop').style.display = (view==='shop') ? '' : 'none';
+    // update profile stats when switching
+    if(view==='profile') renderProfileGrid();
+  }
+
+  function toggleLike(id, btn){
+    const post = demoPosts.find(p=>p.id===id);
+    if(!post) return;
+    const liked = btn.classList.toggle('active');
+    btn.innerText = liked ? '♥' : '♡';
+    post.likes += liked ? 1 : -1;
+    document.getElementById('likes-'+id).innerText = post.likes + ' إعجاب';
+  }
+  function focusComment(id){ alert('فتح التعليقات (تجريبي) على المنشور #' + id) }
+
+  function follow(name, btn){
+    btn.innerText = 'متابع'; btn.disabled = true; btn.style.opacity = 0.7;
+    alert('أصبحت تتابع ' + name);
+  }
+
+  // story modal
+  const storyOverlay = document.getElementById('storyOverlay');
+  function openStory(s){
+    document.getElementById('storyOwner').innerText = s.name;
+    document.getElementById('storyImg').src = s.img;
+    document.getElementById('storyCaption').innerText = s.caption;
+    storyOverlay.style.display = 'flex';
+  }
+  function closeStory(e){
+    if(e && e.target && e.target!==storyOverlay) return;
+    storyOverlay.style.display = 'none';
+  }
+
+  // reels overlay
+  const reelsOverlay = document.getElementById('reelsOverlay');
+  function openReels(){ reelsOverlay.style.display = 'flex'; document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active')) }
+  function closeReels(e){ if(e && e.target && e.target!==reelsOverlay) return; reelsOverlay.style.display = 'none'; const feedNav = Array.from(document.querySelectorAll('.nav-item')).find(n=>n.dataset.view==='feed'); if(feedNav) feedNav.classList.add('active') }
+
+  // notes (create)
+  function openCreateNote(){ const note = prompt('اكتب ملاحظة (60 حرف كحد أقصى):'); if(note){ notesBox.prepend(createNoteEl(note)); alert('تم نشر الملاحظة (عرضية)'); } }
+  function createNoteEl(text){ const d = document.createElement('div'); d.className='note-item'; d.innerText = text; return d; }
+
+  // create post modal
+  function openCreatePost(){ document.getElementById('createPostModal').style.display='flex'; }
+  function closeCreatePost(e){ if(e && e.target && e.target!==document.getElementById('createPostModal')) return; document.getElementById('createPostModal').style.display='none'; document.getElementById('newPostImage').value=''; document.getElementById('newPostCaption').value=''; }
+  function createPost(){
+    const img = document.getElementById('newPostImage').value.trim();
+    const cap = document.getElementById('newPostCaption').value.trim() || '';
+    if(!img){ alert('أدخل رابط صورة (URL)'); return; }
+    const id = (demoPosts[demoPosts.length-1]?.id || 0) + 1;
+    const p = {id, user: currentUser || 'Guest', avatar:`https://i.pravatar.cc/100?u=${encodeURIComponent(currentUser||'guest')}`, media:img, caption:cap, likes:0, comments:[], time:'الآن'};
+    demoPosts.unshift(p);
+    renderFeed(); renderProfileGrid(); closeCreatePost(); alert('تم نشر المنشور (محلياً)');
+  }
+
+  // add story modal
+  function openAddStory(){ if(!currentUser){ alert('سجل دخولك أولاً'); return; } document.getElementById('addStoryModal').style.display='flex'; }
+  function closeAddStory(e){ if(e && e.target && e.target!==document.getElementById('addStoryModal')) return; document.getElementById('addStoryModal').style.display='none'; document.getElementById('newStoryImage').value=''; document.getElementById('newStoryCaption').value=''; }
+  function addStory(){
+    const img = document.getElementById('newStoryImage').value.trim();
+    const cap = document.getElementById('newStoryCaption').value.trim() || '';
+    if(!img){ alert('أدخل رابط صورة للستوري'); return; }
+    const id = (demoStories[demoStories.length-1]?.id || 0) + 1;
+    demoStories.unshift({id, name: currentUser || 'Guest', img, caption:cap, createdAt: Date.now()});
+    renderStories();
+    closeAddStory();
+    alert('أضيفت الستوري (ستنتهي تلقائياً بعد 24 ساعة)');
+  }
+
+  // simulate expiry for testing (sets createdAt to >24h)
+  function simulateStoryExpiry(){
+    // mark all stories as old (for demo)
+    demoStories = demoStories.map(s => ({...s, createdAt: Date.now() - (25*60*60*1000)}));
+    renderStories();
+    alert('تمت محاكاة انتهاء كل القصص (يمكنك إعادة إضافة ستوري لاختبار)');
+  }
+
+  // edit profile
+  function openEditProfile(){ document.getElementById('editName').value = document.getElementById('profileName').innerText; document.getElementById('editAvatar').value = document.getElementById('profileAvatar').src; document.getElementById('editBio').value = document.getElementById('profileBio').innerText; document.getElementById('editProfileModal').style.display='flex'; }
+  function closeEditProfile(e){ if(e && e.target && e.target!==document.getElementById('editProfileModal')) return; document.getElementById('editProfileModal').style.display='none'; }
+  function saveProfile(){
+    const name = document.getElementById('editName').value.trim() || 'ضيف';
+    const avatar = document.getElementById('editAvatar').value.trim() || `https://i.pravatar.cc/100?u=${encodeURIComponent(name)}`;
+    const bio = document.getElementById('editBio').value.trim() || 'بايو حساب تجريبي.';
+    document.getElementById('profileName').innerText = name;
+    document.getElementById('profileAvatar').src = avatar;
+    document.getElementById('profileBio').innerText = bio;
+    document.getElementById('right-username').innerText = name;
+    document.getElementById('sidebar-username').innerText = name;
+    closeEditProfile();
+    alert('تم حفظ بيانات الملف (محلياً)');
+  }
+
+  // pro toggle
+  function togglePro(){
+    isPro = !isPro;
+    document.getElementById('toggleProBtn').innerText = isPro ? 'حساب احترافي' : 'تحويل إلى احترافي';
+    alert(isPro ? 'تم تفعيل الحساب الاحترافي (محلياً)' : 'تم إلغاء الحساب الاحترافي (محلياً)');
+  }
+
+  // profile badge (admin)
+  function checkAdminBadge(){
+    if(currentUser && currentUser.toLowerCase() === 'admin'){
+      document.getElementById('verifiedBadge').style.display = 'inline';
+    } else {
+      document.getElementById('verifiedBadge').style.display = 'none';
+    }
+  }
+
+  // simulate story cleaning every minute (safely client-side)
+  setInterval(()=>{ cleanExpiredStories(); renderStories(); }, 60*1000);
+
+  // utility
+  function renderAll(){
+    renderStories(); renderFeed(); renderSuggestions(); renderProfileGrid(); renderNotes(); checkAdminBadge();
+  }
+
+  // initial render (app hidden until login)
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('app').setAttribute('aria-hidden','true');
+  renderStories(); renderFeed(); renderSuggestions(); renderProfileGrid(); renderNotes();
+  console.log('Insta-Lite المتقدّم جاهز!');
+
+  // helper for testing dev: expose data in console
+  window._demo = { demoPosts, demoStories, renderAll };
+</script>
+</body>
+</html>
